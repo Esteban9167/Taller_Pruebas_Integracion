@@ -48,7 +48,7 @@ public class RegistryTest {
      * <p>Una persona válida debe ser registrada exitosamente.</p>
      */
     @Test
-    public void shouldRegisterValidPerson() throws Exception {
+    public void shouldReturnValidWhenPersonIsEligibleAndUnique() throws Exception {
         // Arrange
         Person p1 = new Person("Ana", 100, 30, Gender.FEMALE, true);
 
@@ -69,7 +69,7 @@ public class RegistryTest {
      * </ul>
      */
     @Test
-    public void shouldPersistValidVoterAndRejectDuplicates() throws Exception {
+    public void shouldReturnDuplicatedWhenDocumentAlreadyExists() throws Exception {
         // Arrange
         Person p1 = new Person("Ana", 100, 30, Gender.FEMALE, true);
         Person p2 = new Person("AnaDos", 100, 40, Gender.FEMALE, true);
@@ -86,5 +86,39 @@ public class RegistryTest {
 
         // Assert segundo registro
         assertEquals(RegisterResult.DUPLICATED, result2);
+    }
+
+    /**
+     * Caso de prueba:
+     * <p>Una persona menor de edad debe ser rechazada y no persistida.</p>
+     */
+    @Test
+    public void shouldReturnUnderageWhenPersonAgeIsBelow18() throws Exception {
+        // Arrange
+        Person underage = new Person("Luis", 200, 17, Gender.MALE, true);
+
+        // Act
+        RegisterResult result = registry.registerVoter(underage);
+
+        // Assert
+        assertEquals(RegisterResult.UNDERAGE, result);
+        assertFalse(repo.existsById(200));
+    }
+
+    /**
+     * Caso de prueba:
+     * <p>Una persona fallecida debe ser rechazada y no persistida.</p>
+     */
+    @Test
+    public void shouldReturnDeadWhenPersonIsNotAlive() throws Exception {
+        // Arrange
+        Person deceased = new Person("Carlos", 300, 45, Gender.MALE, false);
+
+        // Act
+        RegisterResult result = registry.registerVoter(deceased);
+
+        // Assert
+        assertEquals(RegisterResult.DEAD, result);
+        assertFalse(repo.existsById(300));
     }
 }

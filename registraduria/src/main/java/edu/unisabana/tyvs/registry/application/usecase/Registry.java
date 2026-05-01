@@ -6,36 +6,52 @@ import edu.unisabana.tyvs.registry.domain.model.RegisterResult;
 
 public class Registry {
 
-    private final RegistryRepositoryPort repo;
+    private static final int MIN_AGE = 18;
 
-    // <<< ESTE es el constructor que falta >>>
-    public Registry(RegistryRepositoryPort repo) {
-        this.repo = repo;
+    private final RegistryRepositoryPort repository;
+
+    public Registry(RegistryRepositoryPort repository) {
+        this.repository = repository;
     }
 
-    // Si tenías un constructor vacío y lo quieres conservar, puedes dejarlo,
-    // pero el IT usará SIEMPRE el constructor con puerto.
+    /**
+     * Constructor vacío para compatibilidad con escenarios donde no se inyecta
+     * infraestructura. No se usa en flujo productivo.
+     */
     public Registry() {
-        this.repo = null;
+        this.repository = null;
     }
 
-    public RegisterResult registerVoter(Person p) {
-        if (p == null)
+    public RegisterResult registerVoter(Person person) {
+        if (person == null) {
             return RegisterResult.INVALID;
-        if (p.getId() <= 0)
+        }
+
+        final int id = person.getId();
+        if (id <= 0) {
             return RegisterResult.INVALID;
-        if (!p.isAlive())
+        }
+
+        if (!person.isAlive()) {
             return RegisterResult.DEAD;
-        if (p.getAge() < 18)
+        }
+
+        if (person.getAge() < MIN_AGE) {
             return RegisterResult.UNDERAGE;
+        }
 
         try {
-            if (repo.existsById(p.getId()))
+            if (repository == null) {
+                throw new IllegalStateException("Repository is not configured");
+            }
+
+            if (repository.existsById(id)) {
                 return RegisterResult.DUPLICATED;
-            repo.save(p.getId(), p.getName(), p.getAge(), p.isAlive());
+            }
+
+            repository.save(id, person.getName(), person.getAge(), person.isAlive());
             return RegisterResult.VALID;
         } catch (Exception e) {
-            // MIENTRAS DIAGNOSTICAMOS: muestra el tipo y el mensaje real
             throw new IllegalStateException("Persistencia: " + e.getClass().getSimpleName() + " - " + e.getMessage(),
                     e);
         }

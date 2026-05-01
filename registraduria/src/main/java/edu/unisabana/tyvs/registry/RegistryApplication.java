@@ -1,4 +1,3 @@
-// src/main/java/edu/unisabana/tyvs/RegistryApplication.java
 package edu.unisabana.tyvs.registry;
 
 import org.springframework.boot.SpringApplication;

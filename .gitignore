@@ -12,3 +12,12 @@
 hs_err_pid*
 
 registraduria/target/
+target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store

@@ -46,30 +46,51 @@ public class RegistryWithMockTest {
         registry = new Registry(repo);
     }
 
-    /**
-     * Caso de prueba: detectar registros duplicados.
-     *
-     * <p><b>Escenario (BDD):</b></p>
-     * <ul>
-     *   <li><b>Given</b>: una persona con ID=7 y el repositorio ya indica que ese ID existe.</li>
-     *   <li><b>When</b>: se intenta registrar la persona.</li>
-     *   <li><b>Then</b>: el resultado debe ser {@link RegisterResult#DUPLICATED}
-     *       y no se debe invocar el método {@code save(...)} en el repositorio.</li>
-     * </ul>
-     *
-     * @throws Exception propagada en caso de error durante la ejecución.
-     */
     @Test
-    public void shouldReturnDuplicatedWhenRepoSaysExists() throws Exception {
-        // Arrange: configurar mock y datos
+    public void shouldCallSaveWhenExistsByIdReturnsFalse() throws Exception {
+        // Arrange
+        Person person = new Person("Ana", 7, 25, Gender.FEMALE, true);
+        when(repo.existsById(7)).thenReturn(false);
+
+        // Act
+        RegisterResult result = registry.registerVoter(person);
+
+        // Assert
+        assertEquals(RegisterResult.VALID, result);
+        verify(repo).existsById(7);
+        verify(repo).save(7, "Ana", 25, true);
+    }
+
+    @Test
+    public void shouldNotCallSaveWhenExistsByIdReturnsTrue() throws Exception {
+        // Arrange
+        Person person = new Person("Ana", 7, 25, Gender.FEMALE, true);
         when(repo.existsById(7)).thenReturn(true);
-        Person p = new Person("Ana", 7, 25, Gender.FEMALE, true);
 
-        // Act: ejecutar método bajo prueba
-        RegisterResult result = registry.registerVoter(p);
+        // Act
+        RegisterResult result = registry.registerVoter(person);
 
-        // Assert: verificar resultado y comportamiento esperado del mock
+        // Assert
         assertEquals(RegisterResult.DUPLICATED, result);
+        verify(repo).existsById(7);
         verify(repo, never()).save(anyInt(), anyString(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void shouldThrowIllegalStateWhenSaveFails() throws Exception {
+        // Arrange
+        Person person = new Person("Ana", 7, 25, Gender.FEMALE, true);
+        when(repo.existsById(7)).thenReturn(false);
+        doThrow(new RuntimeException("DB down")).when(repo).save(7, "Ana", 25, true);
+
+        // Act
+        IllegalStateException thrown = assertThrows(
+                IllegalStateException.class,
+                () -> registry.registerVoter(person));
+
+        // Assert
+        assertTrue(thrown.getMessage().contains("Persistencia"));
+        verify(repo).existsById(7);
+        verify(repo).save(7, "Ana", 25, true);
     }
 }

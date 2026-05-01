@@ -1,5 +1,7 @@
-// src/test/java/edu/unisabana/tyvs/registry/delivery/rest/RegistryControllerIT.java
 package edu.unisabana.tyvs.registry.delivery.rest;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -13,7 +15,6 @@ import org.springframework.test.context.junit4.SpringRunner;
 
 import edu.unisabana.tyvs.registry.application.port.out.RegistryRepositoryPort;
 
-// src/test/java/.../RegistryControllerIT.java
 @RunWith(SpringRunner.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class RegistryControllerIT {
@@ -38,13 +39,34 @@ public class RegistryControllerIT {
     private TestRestTemplate rest;
 
     @Test
-    public void shouldRegisterValidPerson() {
-        String json = "{\"name\":\"Ana\",\"id\":100,\"age\":30,\"gender\":\"FEMALE\",\"alive\":true}";
+    public void shouldReturn200AndValidWhenRegisteringEligiblePerson() {
+        // Arrange
+        String json = "{\"name\":\"Ana\",\"id\":1001,\"age\":30,\"gender\":\"FEMALE\",\"alive\":true}";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<String> resp = rest.postForEntity("/register", new HttpEntity<>(json, headers), String.class);
+        HttpEntity<String> request = new HttpEntity<>(json, headers);
 
-        assert resp.getStatusCode() == HttpStatus.OK;
-        assert "VALID".equals(resp.getBody());
+        // Act
+        ResponseEntity<String> resp = rest.postForEntity("/register", request, String.class);
+
+        // Assert
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertEquals("VALID", resp.getBody());
+    }
+
+    @Test
+    public void shouldReturn400Or422WhenPayloadIsInvalid() {
+        // Arrange: age como string invalido para forzar error de deserializacion
+        String invalidJson = "{\"name\":\"Ana\",\"id\":1002,\"age\":\"abc\",\"gender\":\"FEMALE\",\"alive\":true}";
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<String> request = new HttpEntity<>(invalidJson, headers);
+
+        // Act
+        ResponseEntity<String> resp = rest.postForEntity("/register", request, String.class);
+
+        // Assert
+        assertTrue(resp.getStatusCode() == HttpStatus.BAD_REQUEST
+                || resp.getStatusCode() == HttpStatus.UNPROCESSABLE_ENTITY);
     }
 }
