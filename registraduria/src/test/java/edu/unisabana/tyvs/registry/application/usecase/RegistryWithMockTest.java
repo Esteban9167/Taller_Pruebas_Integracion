@@ -93,4 +93,31 @@ public class RegistryWithMockTest {
         verify(repo).existsById(7);
         verify(repo).save(7, "Ana", 25, true);
     }
+
+    @Test
+    public void shouldReturnInvalidWhenPersonIsNull() throws Exception {
+        // Arrange
+
+        // Act
+        RegisterResult result = registry.registerVoter(null);
+
+        // Assert
+        assertEquals(RegisterResult.INVALID, result);
+        verify(repo, never()).existsById(anyInt());
+        verify(repo, never()).save(anyInt(), anyString(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void shouldReturnInvalidWhenIdIsZeroOrNegative() throws Exception {
+        // Arrange
+        Person person = new Person("Ana", 0, 25, Gender.FEMALE, true);
+
+        // Act
+        RegisterResult result = registry.registerVoter(person);
+
+        // Assert
+        assertEquals(RegisterResult.INVALID, result);
+        verify(repo, never()).existsById(anyInt());
+        verify(repo, never()).save(anyInt(), anyString(), anyInt(), anyBoolean());
+    }
 }
